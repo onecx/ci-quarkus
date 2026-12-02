@@ -93,16 +93,21 @@ jobs:
       env:
         SAMO_DOCKER_LABEL_TEMPLATE: 'quarkus.container-image.labels."{{ .Key }}"={{ .Value }}'
         MATRIX_ARCH: ${{ matrix.arch }}
-    - name: Add docker annotations for multi-platform docker images
-      if: inputs.platform != ''
+    - name: Configure OCI image output
       run: |
         echo >> src/main/resources/application.properties
-        samo project docker annotations >> src/main/resources/application.properties
-      env:
-        SAMO_DOCKER_ANNOTATION_TEMPLATE: 'quarkus.docker.buildx.output=type=image,oci-mediatypes=true,{{ range $index, $item := .Annotations }}{{if $index}},{{end}}annotation-index.{{ $item.Key }}={{ $item.Value}}{{ end }}'
+        echo 'quarkus.docker.buildx.output=type=image,oci-mediatypes=true' >> src/main/resources/application.properties
     # build JVM version
     - name: Build native project, run tests and push docker image
       run: mvn -ntp -B -e -DskipUTs=true -Dnative clean impsort:check formatter:validate verify --file pom.xml  
+    - name: Verify pushed image media type
+      if: ${{ inputs.push }}
+      run: |
+        echo "Image: $CONTAINER_NAME:$QUARKUS_CONTAINER_IMAGE_TAG"
+
+        docker buildx imagetools inspect \
+          "$CONTAINER_NAME:$QUARKUS_CONTAINER_IMAGE_TAG" \
+          --raw | jq -r '.mediaType'
     # upload target for next jobs
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
