@@ -94,6 +94,7 @@ jobs:
         SAMO_DOCKER_LABEL_TEMPLATE: 'quarkus.container-image.labels."{{ .Key }}"={{ .Value }}'
         MATRIX_ARCH: ${{ matrix.arch }}
     - name: Configure OCI image output
+      if: inputs.push
       run: |
         echo >> src/main/resources/application.properties
         echo 'quarkus.docker.buildx.output=type=image,oci-mediatypes=true' >> src/main/resources/application.properties
